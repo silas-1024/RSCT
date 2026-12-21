@@ -1,62 +1,106 @@
 # RSCT
 
-Core PyTorch implementation for single-object tracking in satellite video.
-This release includes the model, inference code and three dataset presets.
-Training pipelines, datasets and trained weights are outside this release.
+**Single-object tracking in satellite videos**
 
-## How it works
+[Highlights](#highlights) · [Installation](#installation) · [Configurations](#configurations) · [Data preparation](#data-preparation) · [Run RSCT](#run-rsct)
 
-1. [Camera motion](lib/utils/global_motion.py) is estimated between consecutive frames with ORB and RANSAC. Each previous box is transformed into the next frame.
-2. The [motion module](lib/models/rsct/motion_module.py) encodes the difference between observed and transformed boxes. A reliability estimator weights the residuals before temporal encoding.
-3. The [decoder](lib/models/rsct/decoder.py) applies a channel-wise sigmoid gate to the values in cross-attention.
-4. The [tracker](lib/test/tracker/rsct.py) uses a Kalman-style residual state update (KRSU) to refine the predicted center during inference.
+This repository provides the official PyTorch implementation of RSCT. Given a bounding box in the first frame, RSCT tracks the target by combining visual predictions with its motion history after compensating for camera motion.
 
-## Setup
+## News
 
-Run commands from the repository root. The tested environment uses Python 3.8,
-PyTorch 1.11.0, torchvision 0.12.0 and CUDA 11.3. Full tracking requires a CUDA GPU.
+- **2026-12-21** — Released the core model, single-sequence inference code and configurations for VISO, SV248S and SatSOT.
+
+**Release scope.** Training code and trained checkpoints are not included. You can run the CPU tests and prepare the affine cache without weights. Tracking requires a compatible RSCT checkpoint and a CUDA GPU.
+
+## Highlights
+
+- **Residual motion encoding.** Camera motion can shift the entire scene. RSCT [warps the previous box](lib/utils/global_motion.py) into the current frame, then [weights and encodes](lib/models/rsct/motion_module.py) the remaining changes in position and size.
+- **Motion-guided decoding.** The [decoder](lib/models/rsct/decoder.py) converts the motion features into a channel-wise gate that modulates the visual values in cross-attention.
+- **Kalman-style residual state update (KRSU).** At inference time, the [tracker](lib/test/tracker/rsct.py) combines a motion prior with the visual observation to refine the target center.
+
+## Installation
+
+We tested RSCT with Python 3.8, PyTorch 1.11.0, torchvision 0.12.0 and CUDA 11.3.
 
 ```bash
+git clone https://github.com/silas-1024/RSCT.git
+cd RSCT
+conda create -n rsct python=3.8 -y
+conda activate rsct
 python -m pip install torch==1.11.0+cu113 torchvision==0.12.0+cu113 --extra-index-url https://download.pytorch.org/whl/cu113
 python -m pip install -r requirements.txt
+```
+
+Run the [motion tests](tests/test_motion.py) from the repository root. All three tests should pass on CPU.
+
+```bash
 python -m unittest discover -s tests
 ```
 
-The CPU tests need no checkpoint or dataset. They check perfect compensation,
-identity transforms and missing motion inputs.
+## Configurations
 
-## Track one sequence
+Choose the same dataset for preprocessing and tracking. For SV248S, the two commands use different identifiers.
 
-Use a trusted, compatible PyTorch checkpoint containing the model state under
-`net` (export with `torch.save({"net": model.state_dict()}, "rsct.pt")`).
-The checkpoint must include the visual backbone. Generic ViT weights alone
-cannot run the tracker.
+| Dataset | Configuration | History | Preprocessing `--dataset-name` | Tracking `--dataset` |
+| --- | --- | ---: | --- | --- |
+| VISO | [viso.yaml](experiments/rsct/viso.yaml) | 7 frames | `viso` | `viso` |
+| SV248S | [sv248s.yaml](experiments/rsct/sv248s.yaml) | 7 frames | `sv248s_test` | `sv248s` |
+| SatSOT | [satsot.yaml](experiments/rsct/satsot.yaml) | 5 frames | `satsot` | `satsot` |
 
-| Preset | Cache dataset name | History (frames) |
-| --- | --- | ---: |
-| viso | viso | 7 |
-| sv248s | sv248s_test | 7 |
-| satsot | satsot | 5 |
+## Data preparation
 
-Place zero-padded RGB frames in `data/demo/img/` in chronological order,
-for example `000001.jpg`, `000002.jpg`. Use unique sequence directory names.
-Generate a fresh cache for each dataset. This script uses images only.
-Earlier preprocessing code could mask annotated objects during registration.
-Caches generated with such masks can change predictions and should be excluded
-from evaluation.
+The following example uses the VISO configuration and a sequence named `demo`. Give each sequence a unique directory name. Zero-pad frame numbers so sorting by filename preserves temporal order.
 
-```bash
-python tools/precompute_affine_cache.py --dataset-root data/demo \
-  --dataset-name viso --cache-root residual_data/affine_cache --workers 1 --overwrite
-
-python tools/track.py --dataset viso --sequence demo --frames data/demo/img \
-  --checkpoint rsct.pt --box 120 130 22 28 --output predictions.csv
+```text
+RSCT/
+├── data/
+│   └── demo/
+│       └── img/
+│           ├── 000001.jpg
+│           ├── 000002.jpg
+│           └── ...
+└── checkpoints/
+    └── rsct.pt
 ```
 
-Replace the example box with the first-frame annotation in pixel coordinates
-`x y width height`, measured from the top left. The CSV contains one box per
-frame in the same format, including the initial box. Missing or rejected
-transforms fall back to identity. Check the precomputation summary for fallback
-rates and match the sequence name to the cache filename.
+### Estimate camera motion
+
+Run the [preprocessing script](tools/precompute_affine_cache.py) once per sequence. It uses ORB features and RANSAC to estimate an affine transform between consecutive frames.
+
+```bash
+python tools/precompute_affine_cache.py \
+    --dataset-root data/demo \
+    --dataset-name viso \
+    --cache-root residual_data/affine_cache \
+    --workers 1 --overwrite
+```
+
+The script writes `residual_data/affine_cache/viso/demo.npz`. Check the reported fallback rate. The tracker uses an identity transform when an estimate is missing or rejected.
+
+For evaluation, regenerate caches from images alone. Older caches computed with annotation masks may incorporate ground-truth information from later frames.
+
+## Run RSCT
+
+Place a trusted checkpoint at `checkpoints/rsct.pt`. It must contain the full [RSCT model](lib/models/rsct/rsct.py) state dictionary, including the visual backbone, under the key `net`.
+
+Replace `120 130 22 28` with the first-frame bounding box in pixels, in the order `x y width height`. The coordinates refer to the top-left corner of the box.
+
+```bash
+python tools/track.py \
+    --dataset viso \
+    --sequence demo \
+    --frames data/demo/img \
+    --checkpoint checkpoints/rsct.pt \
+    --box 120 130 22 28 \
+    --output predictions.csv
+```
+
+The [inference script](tools/track.py) writes one comma-separated box per frame, starting with the initial box. The output has no header. For another sequence, set `--sequence` to the cache filename without the `.npz` extension.
+
+## Contact
+
+For questions about the implementation, please [open an issue](https://github.com/silas-1024/RSCT/issues) with your configuration, command and environment details.
+
+## License
 
 See the [third-party license](LICENSE.third-party) for inherited code.
