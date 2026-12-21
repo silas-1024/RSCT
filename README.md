@@ -7,7 +7,7 @@
 <sup>1</sup> Northwestern Polytechnical University, Xi’an &nbsp; · &nbsp; <sup>2</sup> Northwest University, Xi’an<br>
 <sup>✉</sup> Corresponding author
 
-[Overview](#overview) · [Results](#results) · [Installation](#installation) · [Configurations](#configurations) · [Data preparation](#data-preparation) · [Run RSCT](#run-rsct) · [Citation](#citation)
+[Overview](#overview) · [Results](#results) · [Installation](#installation) · [Configurations](#configurations) · [Data preparation](#data-preparation) · [Training](#training) · [Testing](#testing) · [Evaluation](#evaluation) · [Demo](#single-sequence-demo) · [Citation](#citation)
 
 </div>
 
@@ -97,7 +97,7 @@ python -m unittest discover -s tests
 
 Choose the same dataset for preprocessing and tracking. For SV248S, the two commands use different identifiers.
 
-| Dataset | Configuration | History | Preprocessing `--dataset-name` | Tracking `--dataset` |
+| Dataset | Configuration | History | Preprocessing `--dataset-name` | Demo `--dataset` |
 | --- | --- | ---: | --- | --- |
 | VISO | [viso.yaml](experiments/rsct/viso.yaml) | 7 frames | `viso` | `viso` |
 | SV248S | [sv248s.yaml](experiments/rsct/sv248s.yaml) | 7 frames | `sv248s_test` | `sv248s` |
@@ -135,7 +135,46 @@ The script writes `residual_data/affine_cache/viso/demo.npz`. Check the reported
 
 For evaluation, regenerate caches from images alone. Older caches computed with annotation masks may incorporate ground-truth information from later frames.
 
-## Run RSCT
+## Experiment workflow
+
+> **Research code only.** The following command templates document the paper’s training, benchmark testing and evaluation workflow. The public release omits these three launchers and the trained weights. For single-sequence inference with a compatible checkpoint, see the [demo](#single-sequence-demo).
+
+The examples use SV248S. Set `TRACKER` to the tracker registration name in the research checkout and `TRAIN_CONFIG` to its seven-frame training configuration. Use configuration names without the `.yaml` suffix.
+
+### Training
+
+Launch two distributed workers, one per GPU, from the research project root.
+
+```bash
+python -m torch.distributed.launch --nproc_per_node 2 lib/train/run_training.py \
+    --script "$TRACKER" --config "$TRAIN_CONFIG" --save_dir .
+```
+
+The training run saves checkpoints under `checkpoints/train/<tracker>/<training-config>/`. The paper uses epoch 60. SV248S and VISO share the seven-frame checkpoint. SatSOT uses a separate five-frame checkpoint.
+
+### Testing
+
+Run each benchmark with two workers. The first positional argument selects the tracker, the second selects the inference configuration, and `--dataset_name` selects the split.
+
+```bash
+python tracking/test.py "$TRACKER" sv248s --dataset_name sv248s_test --threads 2
+python tracking/test.py "$TRACKER" viso   --dataset_name viso        --threads 2
+python tracking/test.py "$TRACKER" satsot --dataset_name satsot      --threads 2
+```
+
+### Evaluation
+
+After testing, evaluate the saved predictions. Match the parameter name and dataset name to the corresponding test command.
+
+```bash
+python tracking/analysis_results.py \
+    --tracker-name "$TRACKER" --parameter-name sv248s \
+    --dataset-name sv248s_test --plot-types success,prec
+```
+
+The evaluator reports overlap AUC, overlap precision at 0.50 and 0.75, and center precision at 5 pixels. SV248S ENUS is evaluated separately.
+
+## Single-sequence demo
 
 Place a trusted checkpoint at `checkpoints/rsct.pt`. It must contain the full [RSCT model](lib/models/rsct/rsct.py) state dictionary, including the visual backbone, under the key `net`.
 
