@@ -2,7 +2,7 @@ import unittest
 
 import torch
 
-from lib.models.seqtrack import MotionModule
+from lib.models.rsct import MotionModule
 
 
 class MotionTest(unittest.TestCase):

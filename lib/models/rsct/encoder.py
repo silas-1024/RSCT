@@ -3,7 +3,7 @@ Encoder modules: we use ViT for the encoder.
 """
 
 from torch import nn
-from lib.models.seqtrack import vit as vit_module
+from lib.models.rsct import vit as vit_module
 
 
 
@@ -38,7 +38,6 @@ class Encoder(EncoderBase):
     """ViT encoder."""
     def __init__(self, name: str,
                  train_encoder: bool,
-                 pretrain_type: str,
                  search_size: int,
                  search_number: int,
                  template_size: int,
@@ -46,12 +45,12 @@ class Encoder(EncoderBase):
                  open_layers: list,
                  cfg=None):
         if "vit" in name.lower():
-            encoder = getattr(vit_module, name)(pretrained=False, pretrain_type=pretrain_type,
-                                                       search_size=search_size, template_size=template_size,
-                                                       search_number=search_number, template_number=template_number,
-                                                       drop_path_rate=cfg.MODEL.ENCODER.DROP_PATH,
-                                                       use_checkpoint=cfg.MODEL.ENCODER.USE_CHECKPOINT
-                                                      )
+            encoder = getattr(vit_module, name)(
+                search_size=search_size, template_size=template_size,
+                search_number=search_number, template_number=template_number,
+                drop_path_rate=cfg.MODEL.ENCODER.DROP_PATH,
+                use_checkpoint=cfg.MODEL.ENCODER.USE_CHECKPOINT
+            )
             if "_base_" in name:
                 num_channels = 768
             elif "_large_" in name:
@@ -70,7 +69,6 @@ class Encoder(EncoderBase):
 def build_encoder(cfg):
     train_encoder = (cfg.TRAIN.ENCODER_MULTIPLIER > 0) and (cfg.TRAIN.FREEZE_ENCODER == False)
     encoder = Encoder(cfg.MODEL.ENCODER.TYPE, train_encoder,
-                      cfg.MODEL.ENCODER.PRETRAIN_TYPE,
                       cfg.DATA.SEARCH.SIZE, cfg.DATA.SEARCH.NUMBER,
                       cfg.DATA.TEMPLATE.SIZE, cfg.DATA.TEMPLATE.NUMBER,
                       cfg.TRAIN.ENCODER_OPEN, cfg)

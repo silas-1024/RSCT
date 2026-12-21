@@ -1,5 +1,5 @@
 """
-SeqTrack Model  (RMP-SeqTrack: Reliable Motion SeqTrack)
+RSCT model with reliability-weighted motion encoding.
 """
 import torch
 import math
@@ -7,15 +7,15 @@ from torch import nn
 import torch.nn.functional as F
 
 
-from lib.models.seqtrack.encoder import build_encoder
+from lib.models.rsct.encoder import build_encoder
 from .decoder import build_decoder
 from .motion_module import MotionModule
 from lib.utils.box_ops import box_xyxy_to_cxcywh
 from lib.utils.pos_embed import get_sinusoid_encoding_table, get_2d_sincos_pos_embed
 
 
-class SEQTRACK(nn.Module):
-    """ This is the base class for SeqTrack (with optional RMP motion module) """
+class RSCT(nn.Module):
+    """ This is the base class for RSCT (with optional motion module) """
     def __init__(self, encoder, decoder, hidden_dim,
                  bins=1000, feature_type='x', num_frames=1, num_template=1,
                  motion_cfg=None):
@@ -40,7 +40,7 @@ class SEQTRACK(nn.Module):
         self.num_template = num_template
         self.feature_type = feature_type
 
-        # ---- RMP Motion Module (optional) ----
+        # ---- Motion Module (optional) ----
         self.enable_motion = False
         self.enable_motion_guided_attn = False
         self.motion_module = None
@@ -242,14 +242,14 @@ class MLP(nn.Module):
             x = F.relu(layer(x)) if i < self.num_layers - 1 else layer(x)
         return x
 
-def build_seqtrack(cfg):
+def build_rsct(cfg):
     encoder = build_encoder(cfg)
     decoder = build_decoder(cfg)
 
     # Extract motion config if present
     motion_cfg = getattr(cfg.MODEL, 'MOTION', None)
 
-    model = SEQTRACK(
+    model = RSCT(
         encoder,
         decoder,
         hidden_dim=cfg.MODEL.HIDDEN_DIM,

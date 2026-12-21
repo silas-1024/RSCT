@@ -59,7 +59,6 @@ def box_iou(boxes1, boxes2):
     return iou, union
 
 
-'''Note that this implementation is different from DETR's'''
 
 
 def generalized_box_iou(boxes1, boxes2):

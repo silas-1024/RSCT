@@ -10,11 +10,10 @@ cfg.MODEL.BINS = 4000 # number of discrete bins
 cfg.MODEL.FEATURE_TYPE = "x" # the input feature to decoder. x, xz, or token
 
 # MODEL.ENCODER
-# for more customization for encoder, please modify lib/models/seqtrack/vit.py
+# for more customization for encoder, please modify lib/models/rsct/vit.py
 cfg.MODEL.ENCODER = edict()
 cfg.MODEL.ENCODER.TYPE = "vit_base_patch16" # encoder model
 cfg.MODEL.ENCODER.DROP_PATH = 0
-cfg.MODEL.ENCODER.PRETRAIN_TYPE = "mae" # mae, default, or scratch
 cfg.MODEL.ENCODER.STRIDE = 16
 cfg.MODEL.ENCODER.USE_CHECKPOINT = False # to save the memory.
 # MODEL.DECODER
@@ -25,7 +24,7 @@ cfg.MODEL.DECODER.DIM_FEEDFORWARD = 1024
 cfg.MODEL.DECODER.DEC_LAYERS = 6
 cfg.MODEL.DECODER.PRE_NORM = False
 
-# MODEL.MOTION  (RMP-SeqTrack motion module)
+# MODEL.MOTION  (RSCT motion module)
 cfg.MODEL.MOTION = edict()
 cfg.MODEL.MOTION.ENABLE = False                # Master switch for motion module
 cfg.MODEL.MOTION.HISTORY_LENGTH = 5             # N: number of historical boxes
@@ -34,7 +33,7 @@ cfg.MODEL.MOTION.NUM_LAYERS = 2                 # Transformer encoder layers
 cfg.MODEL.MOTION.NUM_HEADS = 8                  # Attention heads
 cfg.MODEL.MOTION.MOTION_LOSS_WEIGHT = 0.0       # λ for L_motion (0.0 by default, enable after verifying cross-attn)
 cfg.MODEL.MOTION.ENABLE_RELIABILITY = True      # Ablation: reliability estimator
-cfg.MODEL.MOTION.ENABLE_MOTION_ENCODER = True   # Ablation: enable Motion Encoder / RMP branch
+cfg.MODEL.MOTION.ENABLE_MOTION_ENCODER = True   # Ablation: enable Motion Encoder
 cfg.MODEL.MOTION.ENABLE_MOTION_GUIDED_ATTN = True  # Ablation: motion bias in cross-attn
 cfg.MODEL.MOTION.MOTION_DELTA_TYPE = "raw"       # raw or affine ego-motion compensated residual
 cfg.MODEL.MOTION.AFFINE_CACHE_ENABLE = False
@@ -72,7 +71,7 @@ cfg.DATA.LOADER = "tracking"
 cfg.DATA.SEQ_FORMAT = "xywh"
 # DATA.TRAIN
 cfg.DATA.TRAIN = edict()
-cfg.DATA.TRAIN.DATASETS_NAME = ["LASOT", "GOT10K_vottrain"]
+cfg.DATA.TRAIN.DATASETS_NAME = ["SV248S_TRAIN", "VISO_TRAIN"]
 cfg.DATA.TRAIN.DATASETS_RATIO = [1, 1]
 cfg.DATA.TRAIN.SAMPLE_PER_EPOCH = 60000
 # DATA.SEARCH
@@ -120,26 +119,12 @@ cfg.TEST.KRSU_MIN_P = 1e-4
 
 cfg.TEST.UPDATE_INTERVALS = edict()
 cfg.TEST.UPDATE_INTERVALS.DEFAULT = 9999
-cfg.TEST.UPDATE_INTERVALS.LASOT = 450
-cfg.TEST.UPDATE_INTERVALS.LASOT_EXTENSION_SUBSET = 9999
-cfg.TEST.UPDATE_INTERVALS.GOT10K_TEST = 1
-cfg.TEST.UPDATE_INTERVALS.TRACKINGNET = 25
-cfg.TEST.UPDATE_INTERVALS.TNL2K = 25
-cfg.TEST.UPDATE_INTERVALS.OTB = 9999
-cfg.TEST.UPDATE_INTERVALS.NFS = 9999
-cfg.TEST.UPDATE_INTERVALS.UAV = 9999
-cfg.TEST.UPDATE_INTERVALS.VOT20 = 10
-cfg.TEST.UPDATE_INTERVALS.VOT21 = 10
-cfg.TEST.UPDATE_INTERVALS.VOT22 = 10
 cfg.TEST.UPDATE_INTERVALS.SV248S_TEST = 10
 cfg.TEST.UPDATE_INTERVALS.SATSOT = 10
 cfg.TEST.UPDATE_INTERVALS.VISO = 10
 
 cfg.TEST.UPDATE_THRESHOLD = edict()
 cfg.TEST.UPDATE_THRESHOLD.DEFAULT = 0.6
-cfg.TEST.UPDATE_THRESHOLD.VOT20 = 0.475
-cfg.TEST.UPDATE_THRESHOLD.VOT21 = 0.475
-cfg.TEST.UPDATE_THRESHOLD.VOT22 = 0.475
 cfg.TEST.UPDATE_THRESHOLD.SV248S_TEST = 0.475
 cfg.TEST.UPDATE_THRESHOLD.SATSOT = 0.475
 cfg.TEST.UPDATE_THRESHOLD.VISO = 0.475

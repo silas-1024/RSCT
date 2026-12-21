@@ -1,5 +1,5 @@
 """
-RMP-SeqTrack: Reliable Motion Module.
+RSCT: Reliable Motion Module.
 
 Contains:
   - ReliabilityEstimator: assigns per-step reliability weights to motion deltas
@@ -205,6 +205,6 @@ class MotionModule(nn.Module):
         return out
 
     def compute_motion_loss(self, aux: dict) -> torch.Tensor:
-        """No auxiliary prototype loss is used in the nodict RMP variant."""
+        """RSCT uses no auxiliary prototype loss."""
         feat = aux['motion_feature']
         return feat.new_tensor(0.0)

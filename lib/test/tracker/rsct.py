@@ -1,20 +1,20 @@
 from lib.test.tracker.basetracker import BaseTracker
 import torch
-from lib.test.tracker.seqtrack_utils import sample_target, transform_image_to_crop
+from lib.test.tracker.rsct_utils import sample_target, transform_image_to_crop
 import cv2
 from lib.utils.box_ops import box_xywh_to_xyxy, box_xyxy_to_cxcywh
-from lib.models.seqtrack import build_seqtrack
-from lib.test.tracker.seqtrack_utils import Preprocessor
+from lib.models.rsct import build_rsct
+from lib.test.tracker.rsct_utils import Preprocessor
 from lib.utils.box_ops import clip_box
 from lib.utils.global_motion import transform_xywh_box
 from lib.train.data.affine_cache import AffineCache
 import numpy as np
 
 
-class SEQTRACK(BaseTracker):
+class RSCT(BaseTracker):
     def __init__(self, params, dataset_name):
-        super(SEQTRACK, self).__init__(params)
-        network = build_seqtrack(params.cfg)
+        super(RSCT, self).__init__(params)
+        network = build_rsct(params.cfg)
         network.load_state_dict(torch.load(self.params.checkpoint, map_location='cpu')['net'], strict=True)
         self.cfg = params.cfg
         self.seq_format = self.cfg.DATA.SEQ_FORMAT
@@ -33,7 +33,7 @@ class SEQTRACK(BaseTracker):
         self.debug = params.debug
         self.frame_id = 0
 
-        # ---- RMP Motion Module: maintain rolling history of past boxes ----
+        # ---- Motion Module: maintain rolling history of past boxes ----
         self.enable_motion = getattr(self.cfg.MODEL, 'MOTION', None) is not None \
                              and self.cfg.MODEL.MOTION.get('ENABLE', False) \
                              and self.cfg.MODEL.MOTION.get('ENABLE_MOTION_ENCODER', True)
@@ -422,4 +422,4 @@ class SEQTRACK(BaseTracker):
 
 
 def get_tracker_class():
-    return SEQTRACK
+    return RSCT

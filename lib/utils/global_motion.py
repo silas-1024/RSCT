@@ -1,4 +1,4 @@
-"""Traditional affine ego-motion estimation for RMP motion preprocessing."""
+"""Traditional affine ego-motion estimation for motion preprocessing."""
 
 import numpy as np
 

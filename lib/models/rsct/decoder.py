@@ -1,6 +1,6 @@
 # Copyright (c) Facebook, Inc. and its affiliates. All Rights Reserved
 """
-Decoder for SeqTrack, modified from DETR transformer class.
+RSCT decoder with motion-gated cross-attention.
 """
 
 import copy
@@ -35,7 +35,7 @@ class DecoderEmbeddings(nn.Module):
         return embeddings
 
 
-class SeqTrackDecoder(nn.Module):
+class RSCTDecoder(nn.Module):
 
     def __init__(self, d_model=512, nhead=8,
                  num_decoder_layers=6, dim_feedforward=2048, dropout=0.1,
@@ -294,7 +294,7 @@ def _get_clones(module, N):
 
 
 def build_decoder(cfg):
-    return SeqTrackDecoder(
+    return RSCTDecoder(
         d_model=cfg.MODEL.HIDDEN_DIM,
         dropout=cfg.MODEL.DECODER.DROPOUT,
         nhead=cfg.MODEL.DECODER.NHEADS,

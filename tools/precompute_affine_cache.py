@@ -20,7 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 _MOTION_SPEC = importlib.util.spec_from_file_location(
-    "seqtrack_global_motion", PROJECT_ROOT / "lib" / "utils" / "global_motion.py")
+    "rsct_global_motion", PROJECT_ROOT / "lib" / "utils" / "global_motion.py")
 _MOTION_MODULE = importlib.util.module_from_spec(_MOTION_SPEC)
 _MOTION_SPEC.loader.exec_module(_MOTION_MODULE)
 IDENTITY_AFFINE = _MOTION_MODULE.IDENTITY_AFFINE

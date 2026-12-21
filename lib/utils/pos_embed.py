@@ -14,8 +14,6 @@ import torch
 # --------------------------------------------------------
 # 2D sine-cosine position embedding
 # References:
-# Transformer: https://github.com/tensorflow/models/blob/master/official/nlp/transformer/model_utils.py
-# MoCo v3: https://github.com/facebookresearch/moco-v3
 # --------------------------------------------------------
 def get_2d_sincos_pos_embed(embed_dim, grid_size, cls_token=False):
     """
@@ -67,7 +65,6 @@ def get_1d_sincos_pos_embed_from_grid(embed_dim, pos):
     return emb
 
 # sin-cos position encoding
-# https://github.com/jadore801120/attention-is-all-you-need-pytorch/blob/master/transformer/Models.py#L31
 def get_sinusoid_encoding_table(n_position, d_hid, cls_token=False):
     ''' Sinusoid position encoding table '''
 
@@ -87,7 +84,6 @@ def get_sinusoid_encoding_table(n_position, d_hid, cls_token=False):
 # --------------------------------------------------------
 # Interpolate position embeddings for high-resolution
 # References:
-# DeiT: https://github.com/facebookresearch/deit
 # --------------------------------------------------------
 def interpolate_pos_embed(model, checkpoint_model):
     if 'pos_embed' in checkpoint_model:

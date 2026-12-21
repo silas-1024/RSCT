@@ -31,7 +31,6 @@ DATA:
 MODEL:
   ENCODER:
     TYPE: vit_base_patch16
-    PRETRAIN_TYPE: scratch
   DECODER:
     DEC_LAYERS: 2
   HIDDEN_DIM: 256
