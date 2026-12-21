@@ -1,10 +1,23 @@
-# RSCT
+<div align="center">
 
-**Single-object tracking in satellite videos**
+# Residual State-Conditioned Tracking: A Kalman-Style Closed-Loop Framework for Satellite Video Tracking
 
-[Highlights](#highlights) · [Installation](#installation) · [Configurations](#configurations) · [Data preparation](#data-preparation) · [Run RSCT](#run-rsct)
+**Jiahao Wang**<sup>1</sup> · **Suran Li**<sup>1</sup> · **Shengzhao Guo**<sup>1</sup> · **Shuo Li**<sup>2</sup> · **Jingyu Wang**<sup>1,✉</sup>
 
-This repository provides the official PyTorch implementation of RSCT. Given a bounding box in the first frame, RSCT tracks the target by combining visual predictions with its motion history after compensating for camera motion.
+<sup>1</sup> Northwestern Polytechnical University, Xi’an &nbsp; · &nbsp; <sup>2</sup> Northwest University, Xi’an<br>
+<sup>✉</sup> Corresponding author
+
+[Overview](#overview) · [Results](#results) · [Installation](#installation) · [Configurations](#configurations) · [Data preparation](#data-preparation) · [Run RSCT](#run-rsct) · [Citation](#citation)
+
+</div>
+
+## Overview
+
+This repository provides the official PyTorch implementation of **Residual State-Conditioned Tracking (RSCT)** for satellite videos. When the camera moves, even a stationary object can appear to travel across the frame. RSCT compensates for camera motion before using the target’s trajectory to guide visual tracking.
+
+![RSCT framework showing visual decoding, residual motion estimation, and the inference-time center update with closed-loop feedback](assets/rsct-framework.png)
+
+*Figure 2 from the paper.* The residual motion state gates the decoder’s visual values. During inference, KRSU refines the box center while preserving the predicted width and height. The refined box becomes part of the history for the next frame.
 
 ## News
 
@@ -17,6 +30,49 @@ This repository provides the official PyTorch implementation of RSCT. Given a bo
 - **Residual motion encoding.** Camera motion can shift the entire scene. RSCT [warps the previous box](lib/utils/global_motion.py) into the current frame, then [weights and encodes](lib/models/rsct/motion_module.py) the remaining changes in position and size.
 - **Motion-guided decoding.** The [decoder](lib/models/rsct/decoder.py) converts the motion features into a channel-wise gate that modulates the visual values in cross-attention.
 - **Kalman-style residual state update (KRSU).** At inference time, the [tracker](lib/test/tracker/rsct.py) combines a motion prior with the visual observation to refine the target center.
+
+## Results
+
+### Satellite video tracking
+
+Tables 1 and 2 of the paper report the following scores on a 0–1 scale. Higher is better. RSCT runs at **over 50 FPS** on a single NVIDIA RTX 4090 in the paper’s setup.
+
+| Benchmark | Success (SR) ↑ | Precision (PR) ↑ | ENUS ↑ |
+| :--- | ---: | ---: | ---: |
+| SV248S | **0.541** | **0.839** | **0.338** |
+| SatSOT | **0.516** | **0.712** | — |
+| VISO | **0.319** | **0.676** | — |
+
+<details>
+<summary><strong>Component ablations on SV248S</strong> · Paper, Table 3</summary>
+
+Adding KRSU to residual state estimation improves success by **2.46 percentage points** and precision by **1.57 percentage points**.
+
+| Variant | SR (%) ↑ | PR (%) ↑ |
+| :--- | ---: | ---: |
+| **Full RSCT** | **54.12** | **83.86** |
+| Without KRSU | 51.66 | 82.29 |
+| Raw displacement with value gating | 49.54 | 81.02 |
+| Without value gating | 51.27 | 81.87 |
+| Without reliability weighting | 50.57 | 81.69 |
+| Fixed process and observation uncertainties | 53.01 | 83.14 |
+| Fixed process uncertainty | 53.70 | 82.98 |
+| Without coordinate confidence | 53.51 | 83.01 |
+| Without closed-loop feedback | 52.04 | 82.28 |
+
+</details>
+
+<details>
+<summary><strong>Robustness to affine registration failure on VISO</strong> · Supplement, Table 1</summary>
+
+| Registration status | Sequences | Full RSCT SR / PR (%) | Without process uncertainty | Without closed-loop feedback |
+| :--- | ---: | ---: | ---: | ---: |
+| Valid throughout | 576 | **31.15 / 66.87** | 30.69 / 65.54 | 30.39 / 65.23 |
+| Identity fallback throughout | 24 | **50.30 / 87.25** | 48.99 / 87.25 | 48.63 / 86.45 |
+
+Each row represents a different set of sequences. Compare variants within a row to assess the effect of each component.
+
+</details>
 
 ## Installation
 
@@ -96,6 +152,19 @@ python tools/track.py \
 ```
 
 The [inference script](tools/track.py) writes one comma-separated box per frame, starting with the initial box. The output has no header. For another sequence, set `--sequence` to the cache filename without the `.npz` extension.
+
+## Citation
+
+If you use RSCT in your research, please cite our paper.
+
+```bibtex
+@inproceedings{wang2027rsct,
+  title     = {Residual State-Conditioned Tracking: A {Kalman}-Style Closed-Loop Framework for Satellite Video Tracking},
+  author    = {Wang, Jiahao and Li, Suran and Guo, Shengzhao and Li, Shuo and Wang, Jingyu},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}
+```
 
 ## Contact
 
